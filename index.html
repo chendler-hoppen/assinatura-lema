@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de assinatura LEMA</title>
+<style>
+  :root{
+    --blue:#0B4DA5; --blue2:#2D96DB; --blue3:#73D0F4; --green:#84A50A; --green-d:#445A00;
+    --bg:#F6F6F6; --line:#DCE2EA; --text:#151515; --muted:#5b6675; --card:#fff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#14181f; --line:#2a3340; --text:#e8edf4; --muted:#9aa6b6; --card:#1b212b; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif}
+  header{background:linear-gradient(90deg,var(--blue),var(--blue2) 60%,var(--blue3));color:#fff;padding:22px 16px}
+  header h1{margin:0;font-size:22px} header p{margin:4px 0 0;opacity:.9}
+  main{max-width:1100px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:20px;grid-template-columns:minmax(280px,380px) 1fr}
+  @media (max-width:820px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+  h2{margin:0 0 12px;font-size:16px;color:var(--blue2)}
+  label{display:block;font-weight:600;font-size:13px;margin:12px 0 4px}
+  label small{font-weight:400;color:var(--muted)}
+  input,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);font:inherit}
+  input:focus,select:focus{outline:2px solid var(--blue2);border-color:transparent}
+  .row{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+  .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  button{border:0;border-radius:8px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer}
+  .primary{background:var(--blue);color:#fff} .primary:hover{background:#093f87}
+  .ghost{background:transparent;color:var(--blue2);border:1px solid var(--blue2)}
+  .preview{background:#fff;border:1px dashed var(--line);border-radius:8px;padding:16px;overflow-x:auto}
+  .status{min-height:22px;margin-top:10px;font-weight:600}
+  .ok{color:var(--green)} .warn{color:#b45309}
+  .banner{background:#fff7e6;color:#7a4a00;border:1px solid #f1d49b;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px}
+  ol{margin:0;padding-left:20px} li{margin:6px 0}
+  code{background:rgba(127,127,127,.15);padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gerador de assinatura de e-mail — LEMA</h1>
+  <p>Preencha seus dados, copie e cole no Gmail. Leva menos de 2 minutos.</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. Seus dados</h2>
+    <label for="nome">Nome (com título) <small>ex.: Dra. Maria da Silva</small></label>
+    <input id="nome" autocomplete="name" placeholder="Prof. Dr. Nome Sobrenome">
+
+    <label for="cargoSel">Cargo / função</label>
+    <select id="cargoSel">
+      <option>Coordenadora do LEMA</option>
+      <option>Coordenador do LEMA</option>
+      <option>Pesquisador(a) do LEMA</option>
+      <option>Pós-doutorando(a)</option>
+      <option>Doutorando(a)</option>
+      <option>Mestrando(a)</option>
+      <option>Bolsista de Iniciação Científica</option>
+      <option>Técnico(a) de laboratório</option>
+      <option value="__outro">Outro (digitar)…</option>
+    </select>
+    <input id="cargoOutro" placeholder="Digite o cargo" style="display:none;margin-top:8px">
+
+    <label for="email">E-mail <small>(opcional)</small></label>
+    <input id="email" type="email" autocomplete="email" placeholder="voce@posgrad.ufsc.br">
+
+    <label for="tel">Telefone <small>(opcional)</small></label>
+    <input id="tel" type="tel" autocomplete="tel" placeholder="+55 48 99999-9999">
+
+    <label for="lattes">Currículo Lattes <small>link ou só o número de 16 dígitos</small></label>
+    <input id="lattes" placeholder="http://lattes.cnpq.br/0000000000000000">
+
+    <label for="orcid">ORCID <small>link ou só o código 0000-0000-0000-0000</small></label>
+    <input id="orcid" placeholder="https://orcid.org/0000-0000-0000-0000">
+
+    <div class="btns">
+      <button class="primary" id="copiar">Copiar assinatura</button>
+      <button class="ghost" id="baixar">Baixar .html</button>
+    </div>
+    <div class="status" id="status" role="status"></div>
+  </section>
+
+  <section>
+    <div class="card" style="margin-bottom:20px">
+      <h2>2. Prévia</h2>
+      <div class="banner" id="banner" hidden></div>
+      <div class="preview" id="preview"></div>
+    </div>
+
+    <div class="card">
+      <h2>3. Colocar no Gmail</h2>
+      <ol>
+        <li>Clique em <b>Copiar assinatura</b> (ao lado).</li>
+        <li>No Gmail, abra ⚙ → <b>Ver todas as configurações</b> → aba <b>Geral</b> → role até <b>Assinatura</b>.</li>
+        <li>Clique em <b>Criar nova</b>, dê um nome e <b>cole</b> (<code>Ctrl+V</code>) na caixa.</li>
+        <li>Em "Padrões de assinatura", escolha essa assinatura para novos e-mails e respostas.</li>
+        <li>Role até o fim e clique em <b>Salvar alterações</b>. Envie um e-mail de teste para si mesmo.</li>
+      </ol>
+      <p style="color:var(--muted);font-size:13px;margin:12px 0 0">Dica: no Outlook, cole em Arquivo → Opções → Email → Assinaturas. O GIF anima no Gmail; no Outlook desktop aparece o logo estático.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+// ---------- imagens (relativas a esta página; viram https://... quando publicada) ----------
+const abs = p => new URL(p, location.href).href;
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function normLattes(v){
+  v = v.trim(); if(!v) return '';
+  if(/^\d{16}$/.test(v)) return 'http://lattes.cnpq.br/' + v;
+  if(/^https?:\/\//i.test(v)) return v;
+  if(/^lattes\.cnpq\.br/i.test(v)) return 'http://' + v;
+  return '';
+}
+function normOrcid(v){
+  v = v.trim(); if(!v) return '';
+  const m = v.match(/(\d{4}-\d{4}-\d{4}-\d{3}[\dXx])/);
+  return m ? 'https://orcid.org/' + m[1].toUpperCase() : '';
+}
+
+function buildHTML(){
+  const nome  = esc($('nome').value.trim()) || 'Seu Nome Completo';
+  const cargo = esc($('cargoSel').value === '__outro' ? ($('cargoOutro').value.trim() || 'Seu cargo') : $('cargoSel').value);
+  const email = $('email').value.trim();
+  const tel   = $('tel').value.trim();
+  const lat   = normLattes($('lattes').value);
+  const orc   = normOrcid($('orcid').value);
+
+  const links = [];
+  if(lat) links.push(`<a href="${esc(lat)}" style="color:#2D96DB;text-decoration:none;">Lattes</a>`);
+  if(orc) links.push(`<a href="${esc(orc)}" style="color:#2D96DB;text-decoration:none;">ORCID</a>`);
+  const linkRow = links.join('<span style="color:#9CA9B8;">&nbsp;&nbsp;|&nbsp;&nbsp;</span>');
+
+  const contato = [];
+  if(email) contato.push(`<a href="mailto:${esc(email)}" style="color:#0B4DA5;text-decoration:none;">${esc(email)}</a>`);
+  if(tel) contato.push(esc(tel));
+  const contatoRow = contato.join('<span style="color:#9CA9B8;">&nbsp;&nbsp;|&nbsp;&nbsp;</span>');
+
+  return `<table cellpadding="0" cellspacing="0" border="0" width="600" style="border-collapse:collapse;width:600px;font-family:Arial,Helvetica,sans-serif;color:#151515;">
+<tr><td style="padding:0 0 16px 0;"><table cellpadding="0" cellspacing="0" border="0" width="600" style="border-collapse:collapse;"><tr>
+<td width="210" height="4" bgcolor="#0B4DA5" style="height:4px;line-height:4px;font-size:1px;">&nbsp;</td>
+<td width="180" height="4" bgcolor="#2D96DB" style="height:4px;line-height:4px;font-size:1px;">&nbsp;</td>
+<td width="130" height="4" bgcolor="#73D0F4" style="height:4px;line-height:4px;font-size:1px;">&nbsp;</td>
+<td width="80" height="4" bgcolor="#84A50A" style="height:4px;line-height:4px;font-size:1px;">&nbsp;</td>
+</tr></table></td></tr>
+<tr><td><table cellpadding="0" cellspacing="0" border="0" width="600" style="border-collapse:collapse;"><tr>
+<td valign="middle" width="250" style="padding:0 18px 0 0;border-right:3px solid #2D96DB;"><a href="https://energiaemeioambiente.paginas.ufsc.br/"><img src="${abs('img/lema_anim.gif')}" width="230" height="84" alt="LEMA - Laboratório de Energia e Meio Ambiente" style="display:block;border:0;"></a></td>
+<td valign="middle" style="padding:0 0 0 20px;">
+<div style="font-size:17px;font-weight:bold;color:#0B4DA5;line-height:1.25;">${nome}</div>
+<div style="font-size:13px;font-weight:bold;color:#84A50A;line-height:1.6;">${cargo}</div>
+<div style="font-size:12px;color:#445A00;line-height:1.5;margin-bottom:6px;">Laboratório de Energia e Meio Ambiente</div>
+<div style="font-size:12px;color:#151515;line-height:1.5;">Federal University of Santa Catarina<br>Department of Chemical and Food Engineering<br>Campus Universitário – Trindade<br>88040-900 Florianópolis, SC, Brazil</div>
+<div style="font-size:12px;line-height:1.6;margin-top:6px;">${contatoRow ? contatoRow + '<br>' : ''}<a href="https://energiaemeioambiente.paginas.ufsc.br/" style="color:#0B4DA5;text-decoration:none;font-weight:bold;">energiaemeioambiente.paginas.ufsc.br</a>${linkRow ? '<br>' + linkRow : ''}</div>
+</td></tr></table></td></tr>
+<tr><td style="padding-top:16px;"><table cellpadding="0" cellspacing="0" border="0" width="600" bgcolor="#FFFFFF" style="border-collapse:collapse;width:600px;border-top:1px solid #DCE2EA;border-bottom:1px solid #DCE2EA;"><tr>
+<td width="199" height="64" align="center" valign="middle" style="height:64px;"><a href="https://ufsc.br"><img src="${abs('img/ufsc.png')}" width="150" height="33" alt="Universidade Federal de Santa Catarina" style="display:block;border:0;margin:0 auto;"></a></td>
+<td width="1" bgcolor="#DCE2EA" style="width:1px;font-size:1px;line-height:1px;">&nbsp;</td>
+<td width="199" height="64" align="center" valign="middle" style="height:64px;"><a href="https://eqa.ufsc.br"><img src="${abs('img/eqa.png')}" width="84" height="34" alt="EQA - Engenharia Química e de Alimentos" style="display:block;border:0;margin:0 auto;"></a></td>
+<td width="1" bgcolor="#DCE2EA" style="width:1px;font-size:1px;line-height:1px;">&nbsp;</td>
+<td width="199" height="64" align="center" valign="middle" style="height:64px;"><a href="https://pos.eqa.ufsc.br"><img src="${abs('img/poseqa.png')}" width="64" height="42" alt="Pós-EQA" style="display:block;border:0;margin:0 auto;"></a></td>
+</tr></table></td></tr>
+</table>`;
+}
+
+const FIELDS = ['nome','cargoSel','cargoOutro','email','tel','lattes','orcid'];
+function render(){
+  $('preview').innerHTML = buildHTML();
+  $('cargoOutro').style.display = $('cargoSel').value === '__outro' ? 'block' : 'none';
+  try{ localStorage.setItem('lema_assinatura', JSON.stringify(Object.fromEntries(FIELDS.map(f=>[f,$(f).value])))); }catch(e){}
+}
+function restore(){
+  try{
+    const d = JSON.parse(localStorage.getItem('lema_assinatura')||'{}');
+    FIELDS.forEach(f=>{ if(d[f]!==undefined) $(f).value = d[f]; });
+  }catch(e){}
+}
+function say(msg, cls){ const s=$('status'); s.textContent=msg; s.className='status '+(cls||''); }
+
+async function copiar(){
+  const html = buildHTML();
+  const lat = $('lattes').value.trim(), orc = $('orcid').value.trim();
+  if(lat && !normLattes(lat)) return say('Link do Lattes não reconhecido. Use o link completo ou os 16 dígitos.', 'warn');
+  if(orc && !normOrcid(orc))  return say('ORCID não reconhecido. Use o formato 0000-0000-0000-0000.', 'warn');
+  try{
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([html], {type:'text/html'}),
+      'text/plain': new Blob([$('preview').innerText], {type:'text/plain'})
+    })]);
+    say('Copiado! Agora cole (Ctrl+V) na assinatura do Gmail.', 'ok');
+  }catch(e){
+    // plano B: seleciona a prévia e copia
+    const r = document.createRange(); r.selectNodeContents($('preview'));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    const ok = document.execCommand('copy'); s.removeAllRanges();
+    say(ok ? 'Copiado! Agora cole (Ctrl+V) na assinatura do Gmail.' : 'Não consegui copiar automaticamente: selecione a prévia com o mouse e use Ctrl+C.', ok?'ok':'warn');
+  }
+}
+function baixar(){
+  const doc = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Assinatura LEMA</title></head><body style="margin:24px;background:#fff;">' + buildHTML() + '</body></html>';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([doc], {type:'text/html'}));
+  a.download = 'minha_assinatura_LEMA.html'; a.click(); URL.revokeObjectURL(a.href);
+}
+
+FIELDS.forEach(f => $(f).addEventListener('input', render));
+$('cargoSel').addEventListener('change', render);
+$('copiar').addEventListener('click', copiar);
+$('baixar').addEventListener('click', baixar);
+
+if(location.protocol !== 'https:'){
+  const b = $('banner'); b.hidden = false;
+  b.textContent = 'Você abriu esta página fora de um endereço https. Dá para testar a aparência, mas para a assinatura funcionar no Gmail a página precisa estar publicada online (as imagens são carregadas pelo endereço da página).';
+}
+restore(); render();
+</script>
+</body>
+</html>
